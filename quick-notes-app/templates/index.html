@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quick Notes</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #eef2f7;
+            text-align: center;
+        }
+
+        .container {
+            width: 400px;
+            margin: auto;
+        }
+
+        input {
+            width: 65%;
+            padding: 10px;
+        }
+
+        button {
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .note {
+            background: white;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>📝 Quick Notes</h1>
+
+<div class="container">
+    <input type="text" id="noteInput" placeholder="Write a note...">
+    <button onclick="addNote()">Save</button>
+
+    <div id="count"></div>
+    <div id="notesList"></div>
+</div>
+
+<script>
+
+async function addNote() {
+    let input = document.getElementById("noteInput");
+    let note = input.value;
+
+    if (note.trim() === "") {
+        alert("Enter something!");
+        return;
+    }
+
+    await fetch('/add_note', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: note })
+    });
+
+    input.value = "";
+    loadNotes();
+}
+
+async function deleteNote(id) {
+    await fetch(`/delete_note/${id}`, { method: 'DELETE' });
+    loadNotes();
+}
+
+async function editNote(id, oldText) {
+    let newText = prompt("Edit note:", oldText);
+    if (!newText) return;
+
+    await fetch(`/edit_note/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: newText })
+    });
+
+    loadNotes();
+}
+
+async function loadNotes() {
+    let res = await fetch('/get_notes');
+    let data = await res.json();
+
+    let list = document.getElementById("notesList");
+    let count = document.getElementById("count");
+
+    list.innerHTML = "";
+    count.innerHTML = "Total Notes: " + data.length;
+
+    data.forEach(n => {
+        let div = document.createElement("div");
+        div.className = "note";
+
+        let top = document.createElement("div");
+        top.className = "top";
+
+        let text = document.createElement("strong");
+        text.textContent = n.content;
+
+        let actions = document.createElement("div");
+
+        let editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.onclick = () => editNote(n.id, n.content);
+
+        let deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.onclick = () => deleteNote(n.id);
+
+        actions.appendChild(editBtn);
+        actions.appendChild(deleteBtn);
+
+        top.appendChild(text);
+        top.appendChild(actions);
+
+        let time = document.createElement("div");
+        time.textContent = n.time;
+
+        div.appendChild(top);
+        div.appendChild(time);
+
+        list.appendChild(div);
+    });
+}
+
+loadNotes(); // 🔥 important
+
+</script>
+
+</body>
+</html>
